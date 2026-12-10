@@ -3464,6 +3464,31 @@ void test_fal_image_catalog_and_requests() {
               json_body.value.get("safety_tolerance")->string == "6",
           "fal nano-banana safety_tolerance is 6");
 
+    const ainiux::ImageCapability* nano3 = load_image_model("fal", "google/nano-banana-3");
+    if (nano3 == nullptr) return;
+    check(ainiux::provider::resolve_image_size(*nano3, "8k", "16:9", size, aspect).ok() &&
+              size == "8K" && aspect == "16:9",
+          "fal nano-banana-3 --size 8k maps to 8K and keeps aspect separate");
+    ainiux::provider::ImageGenerateRequest nano3_req;
+    nano3_req.capability = *nano3;
+    nano3_req.prompt = "bridge";
+    nano3_req.size = "8K";
+    nano3_req.aspect = "16:9";
+    nano3_req.output_format = "png";
+    check(ainiux::provider::serialize_fal_request(nano3_req, body).ok(),
+          "fal nano-banana-3 serializes");
+    json_body = ainiux::json::parse(body);
+    check(json_body.value.get("resolution") && json_body.value.get("resolution")->string == "8K",
+          "fal nano-banana-3 resolution is sent");
+    check(json_body.value.get("aspect_ratio") &&
+              json_body.value.get("aspect_ratio")->string == "16:9",
+          "fal nano-banana-3 aspect_ratio is sent");
+    check(json_body.value.get("thinking_level") &&
+              json_body.value.get("thinking_level")->string == "medium",
+          "fal nano-banana-3 thinking_level default is medium");
+    check(json_body.value.get("background") && json_body.value.get("background")->string == "auto",
+          "fal nano-banana-3 background default is auto");
+
     const ainiux::ImageCapability* ideogram = load_image_model("fal", "fal-ai/ideogram/v3");
     if (ideogram == nullptr) return;
     ainiux::provider::ImageGenerateRequest edit;
@@ -3635,6 +3660,33 @@ void test_gemini_image_catalog_and_requests() {
               format->get("aspect_ratio") && format->get("aspect_ratio")->string == "1:1" &&
               format->get("mime_type") && format->get("mime_type")->string == "image/jpeg",
           "gemini response_format uses uppercase K and image/jpeg");
+
+    const ainiux::ImageCapability* nb3 = load_image_model("gemini", "gemini-nano-banana-3");
+    if (nb3 == nullptr) return;
+    check(ainiux::provider::resolve_image_size(*nb3, "8k", "1:1", size, aspect).ok() &&
+              size == "8K" && aspect == "1:1",
+          "gemini nano-banana-3 --size 8k maps to 8K");
+    check(ainiux::provider::normalize_image_format(*nb3, "png", format_token).ok() &&
+              format_token == "png",
+          "gemini nano-banana-3 accepts png");
+    ainiux::provider::ImageGenerateRequest nb3_req;
+    nb3_req.capability = *nb3;
+    nb3_req.model = nb3->api_model;
+    nb3_req.prompt = "a cat";
+    nb3_req.size = "8K";
+    nb3_req.aspect = "16:9";
+    nb3_req.output_format = "png";
+    check(ainiux::provider::serialize_gemini_request(nb3_req, body).ok(),
+          "gemini nano-banana-3 request serializes");
+    json_body = ainiux::json::parse(body);
+    check(json_body.value.get("model") &&
+              json_body.value.get("model")->string == "gemini-nano-banana-3",
+          "gemini nano-banana-3 model is sent");
+    format = json_body.value.get("response_format");
+    check(format && format->get("image_size") && format->get("image_size")->string == "8K" &&
+              format->get("aspect_ratio") && format->get("aspect_ratio")->string == "16:9" &&
+              format->get("mime_type") && format->get("mime_type")->string == "image/png",
+          "gemini nano-banana-3 serializes 8K and image/png");
     check(json_body.value.get("safety_settings") == nullptr,
           "gemini omits safety_settings (consumer Gemini API rejects it)");
 

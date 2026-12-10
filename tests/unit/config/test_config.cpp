@@ -794,10 +794,8 @@ void test_config_reads_models_template() {
     check(err.ok() && options.model_catalog.models.size() >= 20 &&
               !options.model_catalog.presets.empty(),
           "bundled models.conf passes schema validation and contains capabilities");
-    bool muse = false;
     bool mimo_ladder = false;
     for (const ainiux::ModelCapability& capability : options.model_catalog.models) {
-        muse = muse || capability.id.find("muse") != std::string::npos;
         if (capability.id.find("mimo") != std::string::npos) {
             for (const ainiux::ReasoningSelection& option : capability.reasoning_options) {
                 mimo_ladder = mimo_ladder ||
@@ -807,8 +805,7 @@ void test_config_reads_models_template() {
             }
         }
     }
-    check(!muse && !mimo_ladder,
-          "bundled catalog omits Muse and an unverified MiMo effort ladder");
+    check(!mimo_ladder, "bundled catalog omits an unverified MiMo effort ladder");
 
     const std::vector<std::pair<std::string, std::string>> routed_models = {
         {"groq", "another-router/google/GEMINI-3.1-FLASH-LITE-IMAGE"},
@@ -1122,6 +1119,54 @@ void test_config_reads_models_template() {
               flash_next_instruct->presence_penalty == 1.5 &&
               flash_next_instruct->repeat_penalty == 1.0,
           "Qwen3.8-Flash-Next instruct preset uses non-thinking sampling");
+    const ainiux::ModelCapability* qwen4_max = ainiux::config::resolve_model_capability(
+        options.model_catalog, "qwen", "chat", "qwen4-max");
+    const ainiux::ModelCapability* qwen4_max_hyphen =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "qwen", "chat", "qwen-4-max");
+    const ainiux::ModelCapability* qwen4_max_dot =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "openrouter", "chat", "qwen/qwen4.max");
+    const ainiux::ModelCapability* qwen4_max_preview =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "qwen", "chat", "Qwen4-Max-Preview");
+    check(qwen4_max != nullptr && qwen4_max->id == "qwen-4-max" &&
+              qwen4_max_hyphen != nullptr && qwen4_max_hyphen->id == "qwen-4-max" &&
+              qwen4_max_dot != nullptr && qwen4_max_dot->id == "qwen-4-max" &&
+              qwen4_max_preview != nullptr && qwen4_max_preview->id == "qwen-4-max" &&
+              qwen4_max->reasoning_protocol == ainiux::ReasoningProtocol::QwenChatEffort &&
+              qwen4_max->reasoning_default == ainiux::ReasoningSelection::named("high") &&
+              qwen4_max->context_window_tokens == 1000000 &&
+              qwen4_max->max_output_tokens == 262144 &&
+              qwen4_max->images.has_value() && *qwen4_max->images &&
+              qwen4_max->reasoning_options.size() == 4 &&
+              qwen4_max->reasoning_options[0] == ainiux::ReasoningSelection::named("none") &&
+              qwen4_max->reasoning_options[1] == ainiux::ReasoningSelection::named("low") &&
+              qwen4_max->reasoning_options[2] == ainiux::ReasoningSelection::named("high") &&
+              qwen4_max->reasoning_options[3] == ainiux::ReasoningSelection::named("xhigh"),
+          "Qwen4-Max is multimodal with none|low|high|xhigh and default high");
+    const ainiux::ModelCapability* qwen4_35b = ainiux::config::resolve_model_capability(
+        options.model_catalog, "vllm", "chat", "Qwen/Qwen4-35B-A3B");
+    const ainiux::ModelCapability* qwen4_35b_hyphen =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "qwen", "chat", "qwen-4-35b-a3b");
+    check(qwen4_35b != nullptr && qwen4_35b->id == "qwen-4-35b-a3b" &&
+              qwen4_35b_hyphen != nullptr && qwen4_35b_hyphen->id == "qwen-4-35b-a3b" &&
+              qwen4_35b->reasoning_protocol == ainiux::ReasoningProtocol::QwenChatEffort &&
+              qwen4_35b->reasoning_default == ainiux::ReasoningSelection::named("high") &&
+              qwen4_35b->context_window_tokens == 1000000 &&
+              qwen4_35b->images.has_value() && *qwen4_35b->images &&
+              qwen4_max != nullptr && qwen4_35b != qwen4_max,
+          "Qwen4-35B-A3B is a separate multimodal family from Qwen4-Max");
+    const ainiux::ModelSetting* qwen4_thinking = ainiux::config::find_model_preset(
+        options.model_catalog, *qwen4_max, "creative");
+    const ainiux::ModelSetting* qwen4_instruct = ainiux::config::find_model_preset(
+        options.model_catalog, *qwen4_max, "instruct");
+    check(qwen4_thinking != nullptr && qwen4_thinking->temperature == 1.0 &&
+              qwen4_thinking->top_p == 0.95 && qwen4_thinking->top_k == 20 &&
+              qwen4_instruct != nullptr && qwen4_instruct->temperature == 0.7 &&
+              qwen4_instruct->top_p == 0.8 && qwen4_instruct->presence_penalty == 1.5,
+          "Qwen4-Max presets use thinking vs instruct sampling");
 
     const ainiux::ModelCapability* gpt54 = ainiux::config::resolve_model_capability(
         options.model_catalog, "openai", "responses", "gpt-5.4");
@@ -1294,6 +1339,103 @@ void test_config_reads_models_template() {
               step5->context_window_tokens == 1000000 &&
               step5->reasoning_default == ainiux::ReasoningSelection::named("medium"),
           "Step 5 Preview is text-image-to-text with low|medium|high effort");
+    const ainiux::ModelCapability* inkling_mini = ainiux::config::resolve_model_capability(
+        options.model_catalog, "llamacpp", "chat", "Inkling-2-Mini");
+    const ainiux::ModelCapability* inkling_mini_compact =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "openrouter", "chat", "thinkingmachines/inkling2-mini");
+    const ainiux::ModelCapability* inkling_small =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "together", "chat", "thinkingmachines/Inkling-2-Small");
+    check(inkling_mini != nullptr && inkling_mini->id == "thinkingmachines-inkling-2-mini" &&
+              inkling_mini_compact != nullptr &&
+              inkling_mini_compact->id == "thinkingmachines-inkling-2-mini" &&
+              inkling_mini->images.has_value() && *inkling_mini->images &&
+              inkling_mini->context_window_tokens == 1000000 &&
+              inkling_mini->reasoning_protocol == ainiux::ReasoningProtocol::OpenAiEffort &&
+              inkling_mini->reasoning_default == ainiux::ReasoningSelection::named("high") &&
+              inkling_mini->reasoning_options.size() == 7 &&
+              inkling_mini->reasoning_options.front() ==
+                  ainiux::ReasoningSelection::named("none") &&
+              inkling_mini->reasoning_options.back() ==
+                  ainiux::ReasoningSelection::named("max"),
+          "Inkling 2 Mini is multimodal with none through max effort");
+    check(inkling_small != nullptr &&
+              inkling_small->id == "thinkingmachines-inkling-2-small" &&
+              inkling_small->images.has_value() && *inkling_small->images &&
+              inkling_mini != nullptr && inkling_small != inkling_mini,
+          "Inkling 2 Small is a separate family from Mini");
+    const ainiux::ModelCapability* ergo = ainiux::config::resolve_model_capability(
+        options.model_catalog, "openrouter", "chat", "amazon/ergo-1.0");
+    const ainiux::ModelCapability* ergo_bedrock =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "custom_openai_chat", "chat", "global.amazon.ergo-1.0");
+    const ainiux::ModelCapability* ergo_us =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "custom_openai_chat", "responses", "us.amazon.ergo-1.0");
+    const ainiux::ModelCapability* ergo_hyphen =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "together", "chat", "amazon-ergo-1.0");
+    check(ergo != nullptr && ergo->id == "amazon-ergo-1" &&
+              ergo_bedrock != nullptr && ergo_bedrock->id == "amazon-ergo-1" &&
+              ergo_us != nullptr && ergo_us->id == "amazon-ergo-1" &&
+              ergo_hyphen != nullptr && ergo_hyphen->id == "amazon-ergo-1" &&
+              ergo->images.has_value() && !*ergo->images &&
+              ergo->context_window_tokens == 1000000 &&
+              ergo->max_output_tokens == 128000 &&
+              ergo->reasoning_protocol == ainiux::ReasoningProtocol::OpenAiEffort &&
+              ergo->reasoning_default == ainiux::ReasoningSelection::named("medium") &&
+              ergo->reasoning_options.size() == 5 &&
+              ergo->reasoning_options.front() == ainiux::ReasoningSelection::named("low") &&
+              !ainiux::config::reasoning_selection_disables(ergo->reasoning_options[0]),
+          "Amazon Ergo-1.0 is text-to-text with always-on low|medium|high|xhigh|max");
+    const ainiux::ModelCapability* ember11 = ainiux::config::resolve_model_capability(
+        options.model_catalog, "openrouter", "chat", "meta/muse-ember-1.1");
+    const ainiux::ModelCapability* ember11_hyphen =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "custom_openai_chat", "responses", "muse-ember-1-1");
+    const ainiux::ModelCapability* ember10 = ainiux::config::resolve_model_capability(
+        options.model_catalog, "openrouter", "chat", "meta/muse-ember-1.0");
+    check(ember11 != nullptr && ember11->id == "meta-muse-ember-1.1" &&
+              ember11_hyphen != nullptr && ember11_hyphen->id == "meta-muse-ember-1.1" &&
+              ember10 == nullptr && ember11->images.has_value() && *ember11->images &&
+              ember11->context_window_tokens == 1000000 &&
+              ember11->max_output_tokens == 524288 &&
+              ember11->reasoning_protocol == ainiux::ReasoningProtocol::OpenAiEffort &&
+              ember11->reasoning_default == ainiux::ReasoningSelection::named("max") &&
+              ember11->reasoning_options.size() == 6 &&
+              ember11->reasoning_options.front() ==
+                  ainiux::ReasoningSelection::named("minimal") &&
+              ember11->reasoning_options.back() == ainiux::ReasoningSelection::named("max"),
+          "Muse Ember 1.1 is multimodal with minimal through max; 1.0 stays unmatched");
+    const ainiux::ModelCapability* minimax_m4 = ainiux::config::resolve_model_capability(
+        options.model_catalog, "custom_openai_chat", "chat", "MiniMax-M4");
+    const ainiux::ModelCapability* minimax_m4_pro =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "openrouter", "chat", "minimax/minimax-m4-pro");
+    const ainiux::ModelCapability* minimax_m4_responses =
+        ainiux::config::resolve_model_capability(
+            options.model_catalog, "custom_openai_chat", "responses", "minimax-m4");
+    const ainiux::ModelCapability* minimax_m3 = ainiux::config::resolve_model_capability(
+        options.model_catalog, "custom_openai_chat", "chat", "minimax-m3");
+    check(minimax_m4 != nullptr && minimax_m4->id == "minimax-m4-chat" &&
+              minimax_m4_pro != nullptr && minimax_m4_pro->id == "minimax-m4-chat" &&
+              minimax_m4->images.has_value() && *minimax_m4->images &&
+              minimax_m4->context_window_tokens == 1000000 &&
+              minimax_m4->reasoning_protocol == ainiux::ReasoningProtocol::OpenAiEffort &&
+              minimax_m4->reasoning_default == ainiux::ReasoningSelection::named("max") &&
+              minimax_m4->reasoning_options.size() == 5 &&
+              minimax_m4->reasoning_options.front() ==
+                  ainiux::ReasoningSelection::named("low") &&
+              !ainiux::config::reasoning_selection_disables(minimax_m4->reasoning_options[0]),
+          "MiniMax M4 chat is multimodal with always-on low through max effort");
+    check(minimax_m4_responses != nullptr &&
+              minimax_m4_responses->id == "minimax-m4-responses" &&
+              minimax_m4_responses->reasoning_protocol ==
+                  ainiux::ReasoningProtocol::MiniMaxResponses &&
+              minimax_m3 != nullptr && minimax_m3->id == "minimax-m3-chat" &&
+              minimax_m3->reasoning_protocol == ainiux::ReasoningProtocol::ThinkingToggle,
+          "MiniMax M4 Responses stays on minimax_responses; M3 keeps the thinking toggle");
     ainiux::ReasoningSelection glm53_off = ainiux::ReasoningSelection::named("off");
     const ainiux::Error glm53_off_error = ainiux::config::resolve_reasoning_off(
         options.model_catalog, "zai", "chat", "glm-5.3", glm53_off);
@@ -1303,6 +1445,15 @@ void test_config_reads_models_template() {
               glm53_off_error.message.find("low|high|max") != std::string::npos &&
               !glm53_flash_off_error.ok(),
           "GLM-5.3 and GLM-5.3-Flash reject reasoning off");
+    ainiux::ReasoningSelection always_on_off = ainiux::ReasoningSelection::named("off");
+    const ainiux::Error ergo_off_error = ainiux::config::resolve_reasoning_off(
+        options.model_catalog, "openrouter", "chat", "amazon/ergo-1.0", always_on_off);
+    const ainiux::Error ember_off_error = ainiux::config::resolve_reasoning_off(
+        options.model_catalog, "openrouter", "chat", "meta/muse-ember-1.1", always_on_off);
+    const ainiux::Error minimax_m4_off_error = ainiux::config::resolve_reasoning_off(
+        options.model_catalog, "custom_openai_chat", "chat", "MiniMax-M4", always_on_off);
+    check(!ergo_off_error.ok() && !ember_off_error.ok() && !minimax_m4_off_error.ok(),
+          "Ergo, Muse Ember 1.1, and MiniMax M4 reject reasoning off");
     const ainiux::ModelCapability* qwen36 = ainiux::config::resolve_model_capability(
         options.model_catalog, "deepinfra", "chat", "vendor/qwen/QWEN3.6-27B");
     check(qwen36 != nullptr && qwen36->id == "qwen-3-hybrid-chat" &&
@@ -2002,7 +2153,7 @@ void test_image_catalog_parse_and_match() {
     ainiux::cli::Options options;
     const ainiux::Error err =
         ainiux::config::apply_images_document(parsed.document, options);
-    check(err.ok() && options.image_catalog.models.size() >= 26,
+    check(err.ok() && options.image_catalog.models.size() >= 34,
           "bundled images.conf applies gpt-image-2, Replicate, fal, and Gemini models");
     const ainiux::ImageCapability* capability = ainiux::config::resolve_image_capability(
         options.image_catalog, "openai", "gpt-image-2");
@@ -2059,8 +2210,13 @@ void test_image_catalog_parse_and_match() {
         options.image_catalog, "gemini", "gemini-3-pro-image");
     const ainiux::ImageCapability* gemini_25 = ainiux::config::resolve_image_capability(
         options.image_catalog, "gemini", "gemini-2.5-flash-image");
+    const ainiux::ImageCapability* gemini_nb3 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "gemini", "gemini-nano-banana-3");
+    const ainiux::ImageCapability* gemini_nb21 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "gemini", "gemini-nano-banana-2.1");
     check(gemini_flash != nullptr && gemini_lite != nullptr && gemini_pro != nullptr &&
-              gemini_25 != nullptr && gemini_flash != gemini_lite &&
+              gemini_25 != nullptr && gemini_nb3 != nullptr && gemini_nb21 != nullptr &&
+              gemini_flash != gemini_lite && gemini_nb3 != gemini_nb21 &&
               gemini_flash->protocol == ainiux::ImageProtocol::GeminiInteractions &&
               gemini_flash->api_model == "gemini-3.1-flash-image" && gemini_flash->edits &&
               gemini_flash->max_input_images == 14 && gemini_25->max_input_images == 3 &&
@@ -2068,7 +2224,56 @@ void test_image_catalog_parse_and_match() {
               gemini_lite->format.size() == 1 && gemini_lite->format.front() == "jpeg" &&
               gemini_flash->format_default == "jpeg" && gemini_flash->format.size() == 1 &&
               gemini_flash->format.front() == "jpeg",
-          "four Gemini Nano Banana records match gemini_interactions");
+          "Gemini Nano Banana records match gemini_interactions");
+    if (gemini_nb3 == nullptr || gemini_nb21 == nullptr) return;
+    check(gemini_nb3->api_model == "gemini-nano-banana-3" && gemini_nb3->edits &&
+              gemini_nb3->max_input_images == 14 && gemini_nb3->format_default == "jpeg" &&
+              gemini_nb3->format.size() == 2 &&
+              gemini_nb21->api_model == "gemini-nano-banana-2.1" && gemini_nb21->edits &&
+              gemini_nb21->max_input_images == 14,
+          "gemini-nano-banana-3 and 2.1 advertise edits, 14 refs, and jpeg/png");
+    bool nb3_has_8k = false;
+    bool nb21_has_8k = false;
+    for (const auto& item : gemini_nb3->size_enum) {
+        if (item.first == "8k" && item.second == "8K") nb3_has_8k = true;
+    }
+    for (const auto& item : gemini_nb21->size_enum) {
+        if (item.first == "8k" || item.second == "8K") nb21_has_8k = true;
+    }
+    check(nb3_has_8k && !nb21_has_8k, "only gemini-nano-banana-3 advertises 8K");
+    const ainiux::ImageCapability* replicate_nb2 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "replicate", "google/nano-banana-2");
+    const ainiux::ImageCapability* replicate_nb21 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "replicate", "google/nano-banana-2.1");
+    const ainiux::ImageCapability* replicate_nb3 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "replicate", "google/nano-banana-3");
+    const ainiux::ImageCapability* replicate_nb3_short = ainiux::config::resolve_image_capability(
+        options.image_catalog, "replicate", "nano-banana-3");
+    check(replicate_nb2 != nullptr && replicate_nb21 != nullptr && replicate_nb3 != nullptr &&
+              replicate_nb2 != replicate_nb21 && replicate_nb21 != replicate_nb3 &&
+              replicate_nb3 == replicate_nb3_short &&
+              replicate_nb2->api_model == "google/nano-banana-2" &&
+              replicate_nb21->api_model == "google/nano-banana-2.1" &&
+              replicate_nb3->api_model == "google/nano-banana-3" && replicate_nb3->edits,
+          "Replicate nano-banana-2, 2.1, and 3 stay distinct");
+    const ainiux::ImageCapability* fal_nb2 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "fal", "fal-ai/nano-banana-2");
+    const ainiux::ImageCapability* fal_nb21 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "fal", "google/nano-banana-2.1");
+    const ainiux::ImageCapability* fal_nb3 = ainiux::config::resolve_image_capability(
+        options.image_catalog, "fal", "google/nano-banana-3");
+    const ainiux::ImageCapability* fal_nb3_short = ainiux::config::resolve_image_capability(
+        options.image_catalog, "fal", "nano-banana-3");
+    const ainiux::ImageCapability* fal_nb_pro = ainiux::config::resolve_image_capability(
+        options.image_catalog, "fal", "fal-ai/nano-banana-pro");
+    check(fal_nb2 != nullptr && fal_nb21 != nullptr && fal_nb3 != nullptr && fal_nb_pro != nullptr &&
+              fal_nb2 != fal_nb21 && fal_nb21 != fal_nb3 && fal_nb3 == fal_nb3_short &&
+              fal_nb2->api_model == "fal-ai/nano-banana-2" &&
+              fal_nb21->api_model == "google/nano-banana-2.1" &&
+              fal_nb3->api_model == "google/nano-banana-3" &&
+              fal_nb_pro->api_model == "fal-ai/nano-banana-pro" && !fal_nb3->edits &&
+              !fal_nb21->edits && !fal_nb_pro->edits,
+          "fal nano-banana-2, 2.1, 3, and pro stay distinct");
     check(ainiux::config::default_image_model(options.image_catalog, "fal") == "fal-ai/flux/schnell",
           "fal default image model is fal-ai/flux/schnell");
     const ainiux::ImageCapability* schnell = ainiux::config::resolve_image_capability(

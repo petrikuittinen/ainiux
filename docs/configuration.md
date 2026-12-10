@@ -144,7 +144,7 @@ Bundled provider defaults:
 | `gemini` | `gemini_interactions` / `gemini_veo` | `gemini-3.1-flash-image` (images) / `gemini-omni-1.1-flash` (video) |
 | `xai` / `grok` | `xai_imagine` | `grok-imagine-image-2.0` (images) / `grok-imagine-video-1.5` (video) |
 
-The bundled file currently lists one OpenAI Images model, nine Replicate models, twelve fal models, four Gemini Nano Banana models (`gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image`, `gemini-3-pro-image`, `gemini-2.5-flash-image`), and one native xAI Imagine model (`grok-imagine-image-2.0`). Gemini Lite output is JPEG-only. Classic Google Imagen `:predict` is not a catalog protocol. CLI examples and the full `-m` list are in [CLI and scripting](cli.md#image-generation).
+The bundled file currently lists one OpenAI Images model, eleven Replicate models, fifteen fal models, six Gemini Nano Banana models (`gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image`, `gemini-3-pro-image`, `gemini-2.5-flash-image`), and one native xAI Imagine model (`grok-imagine-image-2.0`). Gemini Lite output is JPEG-only. Nano Banana 3 accepts JPEG and PNG and advertises `8k`. Classic Google Imagen `:predict` is not a catalog protocol. CLI examples and the full `-m` list are in [CLI and scripting](cli.md#image-generation).
 
 ## Custom editor commands
 
