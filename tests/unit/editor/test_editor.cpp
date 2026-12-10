@@ -5113,16 +5113,36 @@ void test_editor_control_key_sequence_decode() {
           "typed text after a bracket is preserved");
     ainiux::editor::clear_terminal_input_queue();
 
+    ainiux::editor::push_terminal_input_bytes("\x1b[");
+    check(ainiux::editor::read_terminal_input(event, 0) && event.byte == 27 && event.decoded_escape,
+          "incomplete ESC [ still opens the minibuffer as a decoded Escape");
+    check(ainiux::editor::read_terminal_input(event, 0) && event.byte == '[',
+          "incomplete ESC [ leaves the bracket queued");
+    ainiux::editor::clear_terminal_input_queue();
+
+    check(ainiux::editor::enhanced_keyboard_host_mangles(true, false, false),
+          "WSL is treated as a ConPTY host that mangles kitty Escape");
+    check(ainiux::editor::enhanced_keyboard_host_mangles(false, true, false),
+          "Windows Terminal is treated as a ConPTY host that mangles kitty Escape");
+    check(ainiux::editor::enhanced_keyboard_host_mangles(false, false, true),
+          "SSH is treated as a ConPTY host that mangles kitty Escape");
+    check(!ainiux::editor::enhanced_keyboard_host_mangles(false, false, false),
+          "a direct local terminal does not mangle enhanced keyboard sequences");
+
 #if !defined(_WIN32)
     {
-        const bool wsl = ainiux::editor::host_mangles_enhanced_keyboard_sequences();
+        const bool mangles = ainiux::editor::host_mangles_enhanced_keyboard_sequences();
         const std::string enable = ainiux::editor::keyboard_modifier_enable_sequence();
-        if (wsl) {
-            check(enable.empty(),
-                  "WSL does not enable kitty/modifyOtherKeys because ConPTY drops CSI-u Escape");
+        const std::string disable = ainiux::editor::keyboard_modifier_disable_sequence();
+        check(disable == "\x1b[<1u\x1b[>4;0m",
+              "restore always disables kitty/modifyOtherKeys");
+        if (mangles) {
+            check(enable == disable,
+                  "WSL, Windows Terminal, and SSH disable kitty/modifyOtherKeys "
+                  "because ConPTY drops CSI-u Escape");
         } else {
             check(enable == "\x1b[>4;2m\x1b[>1u",
-                  "non-WSL hosts enable kitty/modifyOtherKeys");
+                  "direct hosts enable kitty/modifyOtherKeys");
         }
     }
 #endif

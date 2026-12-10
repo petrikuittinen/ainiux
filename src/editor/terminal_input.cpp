@@ -652,6 +652,11 @@ bool read_terminal_input(TerminalInputEvent& out, int timeout_ms) {
             return true;
         }
         push_bytes_front(after_esc);
+        // Incomplete CSI (ESC [ with no final) still opens the minibuffer.
+        // A later "[27u" fragment can decode as a suppressed Escape repeat.
+        if (!csi_sequence_complete(after_esc)) {
+            out.decoded_escape = true;
+        }
         return true;
     }
     if (!sequence_is_only_escapes(after_esc)) {
@@ -703,24 +708,38 @@ void cancel_terminal_clipboard_request() {
     g_terminal_clipboard_query_pending = false;
 }
 
+bool enhanced_keyboard_host_mangles(bool wsl, bool windows_terminal, bool ssh_session) {
+    return wsl || windows_terminal || ssh_session;
+}
+
 bool host_mangles_enhanced_keyboard_sequences() {
 #if defined(_WIN32)
     return false;
 #else
-    // WSL input is relayed through ConPTY. After CSI > 1 u, Windows Terminal
-    // encodes Escape as CSI 27 u and ConPTY consumes that sequence, so the
-    // Linux process never sees a key.
-    return !platform::environment_value("WSL_DISTRO_NAME").empty() ||
-           !platform::environment_value("WSL_INTEROP").empty();
+    // ConPTY sits in front of WSL, Windows Terminal, and Windows OpenSSH.
+    // After CSI > 1 u, Windows Terminal encodes Escape as CSI 27 u and ConPTY
+    // consumes that sequence, so the Linux process never sees a key. SSH from
+    // Windows Terminal has the same path without WSL_DISTRO_NAME.
+    const bool wsl = !platform::environment_value("WSL_DISTRO_NAME").empty() ||
+                     !platform::environment_value("WSL_INTEROP").empty();
+    const bool windows_terminal = !platform::environment_value("WT_SESSION").empty() ||
+                                  !platform::environment_value("WT_PROFILE_ID").empty();
+    const bool ssh_session = !platform::environment_value("SSH_TTY").empty() ||
+                             !platform::environment_value("SSH_CONNECTION").empty() ||
+                             !platform::environment_value("SSH_CLIENT").empty();
+    return enhanced_keyboard_host_mangles(wsl, windows_terminal, ssh_session);
 #endif
 }
 
 const char* keyboard_modifier_enable_sequence() {
-    return host_mangles_enhanced_keyboard_sequences() ? "" : "\x1b[>4;2m\x1b[>1u";
+    // Mangling hosts send the disable sequence on enter so a previous session
+    // cannot leave kitty/modifyOtherKeys sticky (ConPTY would keep eating Esc).
+    return host_mangles_enhanced_keyboard_sequences() ? "\x1b[<1u\x1b[>4;0m"
+                                                      : "\x1b[>4;2m\x1b[>1u";
 }
 
 const char* keyboard_modifier_disable_sequence() {
-    return host_mangles_enhanced_keyboard_sequences() ? "" : "\x1b[<1u\x1b[>4;0m";
+    return "\x1b[<1u\x1b[>4;0m";
 }
 
 }  // namespace ainiux::editor

@@ -113,7 +113,7 @@ Use `/pop` to remove the last user or assistant message.
 
 ## `--editor` mode (standalone `ainiux --editor`)
 
-Press `Ctrl+E`, `Esc`, or `Alt+X` to open the command minibuffer. `Ctrl+E` is the recommended timing-independent shortcut; `Alt+X` remains available. Enhanced Escape sequences are accepted, and key-repeat from holding `Esc` is ignored until the repeat burst stops or another key is typed; a later `Esc` cancels normally.
+Press `Ctrl+E`, `Esc`, or `Alt+X` to open the command minibuffer. `Ctrl+E` is the recommended timing-independent shortcut; `Alt+X` remains available. Enhanced Escape sequences are accepted. WSL and SSH from Windows Terminal skip kitty/modifyOtherKeys so ConPTY cannot swallow `Esc`. Key-repeat from holding `Esc` is ignored until the repeat burst stops or another key is typed; a later `Esc` cancels normally.
 
 ### File and buffer management
 

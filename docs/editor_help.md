@@ -8,7 +8,7 @@ Standalone editor mode (`ainiux --editor [PATH]`) is a multiline text editor wit
 - **Status line** (reverse video) — path, dirty flag, cursor position, quick hints
 - **Minibuffer** (bottom line) — commands, prompts, AI status, and messages
 
-Press `Ctrl+E`, `Esc`, or `Alt+X` to open the command minibuffer. `Ctrl+E` is the recommended timing-independent shortcut; `Alt+X` remains available. Enhanced Escape sequences from Windows Terminal are accepted, and holding `Esc` does not immediately cancel the newly opened minibuffer; type any command key to end repeat suppression. A later `Esc` cancels the active minibuffer normally.
+Press `Ctrl+E`, `Esc`, or `Alt+X` to open the command minibuffer. `Ctrl+E` is the recommended timing-independent shortcut; `Alt+X` remains available. Enhanced Escape sequences from Windows Terminal are accepted. On WSL and over SSH from Windows Terminal, kitty/modifyOtherKeys stay off so ConPTY cannot swallow `Esc`. Holding `Esc` does not immediately cancel the newly opened minibuffer; type any command key to end repeat suppression. A later `Esc` cancels the active minibuffer normally.
 
 ### Window splits (`Ctrl+X` prefix)
 

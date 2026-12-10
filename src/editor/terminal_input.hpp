@@ -63,10 +63,12 @@ class EscapeRepeatGuard {
 
 constexpr const char* bracketed_paste_enable_sequence() { return "\x1b[?2004h"; }
 constexpr const char* bracketed_paste_disable_sequence() { return "\x1b[?2004l"; }
-// Empty on WSL/ConPTY: Windows Terminal still emits kitty CSI-u, then ConPTY
-// drops those sequences, so Escape never reaches the editor.
+// On WSL, Windows Terminal, and SSH (all common ConPTY paths) this is the
+// disable sequence: kitty CSI-u Escape is dropped before the process sees it.
+// Direct hosts enable modifyOtherKeys + kitty keyboard protocol.
 const char* keyboard_modifier_enable_sequence();
 const char* keyboard_modifier_disable_sequence();
+bool enhanced_keyboard_host_mangles(bool wsl, bool windows_terminal, bool ssh_session);
 bool host_mangles_enhanced_keyboard_sequences();
 constexpr const char* mouse_reporting_enable_sequence() { return "\x1b[?1002h\x1b[?1006h"; }
 constexpr const char* mouse_reporting_disable_sequence() { return "\x1b[?1006l\x1b[?1002l"; }
